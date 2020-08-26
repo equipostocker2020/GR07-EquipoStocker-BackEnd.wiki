@@ -54,6 +54,7 @@ En esta **api-rest** se construyeron **4** modelos los cuales son :
 
 ***
 **Implementando JWT.**
+
 Implementamos un paso de seguridad en nuestra api-rest integrando JWT. En este punto ciertas consultas que exponen datos es necesario enviar el parámetro de un token para poder realizarlas.
 
 Como se implemento?
@@ -127,5 +128,78 @@ En este caso mongoose ofrece la función **findById** la cual es utilizada para 
 Esta funcion funciona de manera muy similar al PUT antes mencionado. Se requiere enviar el id del usuario a eliminar como parametro del endpoint de esta manera "/:id".  De similar forma esto se valida con req.params.id. Ademas, tambien para este tipo de peticiones es requerido enviar el token obtenido. Luego a traves de la funcion findByIdAndRemove de mongoose se busca que el id proporcionado sea el de un usuario existente y una vez que se encuentra lo elimina.
 
 **Ejemplo url delete**: (DELETE) localhost:3000/usuario/**idDelUsuario**?token=**tokenObtenido**
+
+
+***
+
+**Integrando búsquedas desde la api-rest.**
+
+En esta sección explicaremos gráficamente como se integra una clase que se encarga de realizar búsquedas dentro de la api. 
+Para esto se definen dos métodos. El primero es una búsqueda general en toda la api y el segundo es filtrando por colección. De esta manera le brindamos diferentes posibilidades al usuario de filtrar resultados esperados en caso de que sus documentos sean varios y requiera esta funcionalidad.
+
+![](https://i.ibb.co/VBsdnf3/busqueda1.png)
+
+En esta imagen podemos observar las búsquedas **filtradas** por colección. En este caso se realiza una petición del tipo **get** y se envía un nuevo **endpoint** para exponer resultados **"/coleccion/:coleccion/:busqueda"**
+En este claro, se aclara que todas las búsquedas se realizaran a partir de localhost:3000/coleccion. Lo que  se le solicita al usuario es que ingrese un valor para la **colección** (usuarios,productos,proveedor, cliente). y el parámetro de búsqueda que puede ser un dato (ejemplo "a" ) o puede llegar a ser una cadena o bien lo que se desee (ejemplo "stocker") en base a ese dato es lo que la api expondrá. 
+
+Se realiza una estructura de control **switch** donde se toma como parámetro de filtro la "**tabla**" y según el resultado ejecuta alguna de las funciones o bien mapea el error donde la colección no es encontrada. En caso del flujo correcto se ejecuta la petición y devuelve resultados.
+Internamente cada funcion del switch es exactamente igual, simplemente modifica el valor que se ingreso como colección por eso se abstrajo a un método para no repetir código
+
+![](https://i.ibb.co/dcykJvb/busqueda2.png)
+
+Podemos observar el ejemplo en el caso de que la colección sea usuarios (**function buscarUsuarios(busqueda, regex)** ) en este caso se implementa una función con promesa donde se le indica que haga un **find** dentro del modelo usuario. En caso de que sea un **rejected** nos retroalimenta con un error, en caso de que sea un **resolve** mapea resultados. Esta misma función es replicada para cada colección donde **regex** representa el valor ingresado por el usuario.
+
+**Ejemplo de consumo: localhost:3000/coleccion/usuarios/stocker**. Si este dato hace match en la colección nos mostrara la información en la respuesta de la api.
+
+Por otro lado, en esta misma imagen se puede observar como se realiza una búsqueda general, sin filtrar por colección. Básicamente se reutilizan todos los métodos y todas las respuestas son almacenadas en un **array** el cual ira mostrando definiendo por **posición** del **array** el tipo al que pertenecen.
+
+***
+
+
+**Manejo de archivos**
+
+Se pensó en agregar la funcionalidad de manejo de archivos, en este caso para poder asignar una imagen cada documento de cada colección. Para esto nos apoyamos en la librería **fileUpLoad** de **Express** la cual facilita este intercambio. Ademas debimos apoyarnos en la libreria **fs** para poder manipular el file system.
+Por otro lado se integro el modulo de **uuid** para poder generar nombres aleatorios para los archivos subidos.
+
+![](https://i.ibb.co/hF4fdFp/upload1.png)
+
+Cada petición de cambio de fotos deberá de hacer un **put**, en este caso queremos actualizar un documento. Para ello manejamos una función callback donde se envían parámetros para el endpoint("/:tipo/:id", una request y esperamos su response).
+El endpoint necesita dos valores ingresados por el usuario **"tipo"** y **"id"**. El tipo hace referencia a alguna de las colecciones ("productos", "usuarios", "clientes", "proveedores") y el id hace referencia al id del documento que deseamos actualizar con una imagen.
+Lo primero a revisar es si el tipo enviado pertenece a los tipos definidos en la aplicación, seguido de esto, se revisa si se envía en el request algún file con **!req.files**. Si alguna de estas validaciones no se cumplen se mapea error personalizado hacia el usuario , si no, se procede a separar el nombre de la extensión del archivo.
+El sentido de esto es solo permitir ciertas extensiones posibles (**"png", "jpg", "gif", "jpeg"**) a subir al servidor donde se utilice la api y restringe al usuario a subir archivos con extensiones diferentes a las mencionadas.
+
+![](https://i.ibb.co/q939Ptp/upload2.png) 
+
+Una vez validado esto se empieza con el re nombramiento del archivo elegido. Para esto es que se integra **uuid** con la idea de generar un nombre aleatorio para cada archivo subido y que no exista problema con el nombre de los mismos.
+
+![](https://i.ibb.co/1nFJ4hz/uploadmove.png)
+
+Se comienza a mover el archivo con su nuevo nombre en el endpoint indicado en la variable **path**. En caso de existir un error la retroalimentacion al usuario lo informara en caso de que no exista error se procede a ejecutar el método **actualizarImagen**
+
+![](https://i.ibb.co/99g9FqP/upload3.png)
+
+Este método es controlada con un flujo tipo **switch** para cada colección generada en la api. Se ejecuta un **await** con la funcion **findById** para cada colección recordando que el id viaja como parámetro en la consulta.
+En caso de que no exista tal usuario, retorna un error , y si no se procede a almacenar la foto. Antes de almacenarla se indica como variable **path** el documento el cual se requiere actualizar y se ejecuta un método para validar si ese id ya posee una imagen dentro del servidor para eliminarla y cargar la nueva.
+
+![](https://i.ibb.co/dQLjgRL/uploadborraimagen.png)
+
+Si el **path** existe, lo borra.
+
+**obtener una imagen**
+
+![](https://i.ibb.co/VVV7Zm9/Captura-de-pantalla-de-2020-08-26-14-32-33.png)
+
+Para obtener una imagen de alguna colección se realiza una petición **get** se construye el endpoint enviando por parámetros /:tipo/:foto. El atributo **tipo** hace referencia a la coleccione y el parámetro **foto** hace referencia al nombre generado para el archivo. De esta manera podemos ver la imagen que el usuario subió. En caso de que la foto no exista o se ingrese mal un valor por defecto se deja una imagen predefinida por la api.
+Para esto fue necesario crear una estructura de directorios donde todos los archivos se van a almacenar. Con la idea de que sean visibles al servidor local o bien cuando se deploye.
+
+![](https://i.ibb.co/PWYFn0g/uploadfolder.png)
+
+La idea es que todas las imágenes queden almacenadas en este directorio para tener una separación del código con los archivos estáticos de la api-rest
+
+
+
+
+
+
 
 
