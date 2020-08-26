@@ -25,10 +25,10 @@ Se genera una conexión local a mongo para realizar las pruebas de desarrollo ne
 
 ***
 
-## Construyendo un modelo con moongose.
+## Construyendo un modelo con mongoose.
 
 La tecnología elegida para la persistencia de datos fue una base de datos no relacional en **MongoDb**. Para ello, ofrece una librería conocida como **mongoose** para lograr una integración limpia, rápida y eficaz. 
-Existe mucha documentacion disponible, incluso la oficial, con la cual se podran generar modelos y consumirlos sin mayores dificultades.
+Existe mucha documentación disponible, incluso la oficial, con la cual se podrán generar modelos y consumirlos sin mayores dificultades.
 
 **Ejemplo de un modelo tradicional para Mongo.**
 
@@ -41,9 +41,16 @@ Ademas, mongo genera un _id en cada colección , en este caso no es necesario in
 
 **Ejemplo de un modelo que incluye otro modelo como atributo para Mongo.**
 
-Este ejemplo demuestra el caso donde se requiere de un modelo como atributo. En este caso son productos que tienen un proveedor. La manera de vincularlo es como se gráfica en la linea 18 de la imagen. Donde se le dice al schema que tendrá un atributo del tipo "proveedor" 
+Este ejemplo demuestra el caso donde se requiere de un modelo como atributo. En este caso son productos que tienen un proveedor. La manera de vincularlo es como se gráfica en la linea 18 de la imagen. Donde se le dice al schema que tendrá un **atributo** del tipo** "proveedor"** 
 
 ![](https://i.ibb.co/t3kGzKQ/model2.png)
+
+En esta **api-rest** se construyeron **4** modelos los cuales son :
+* **Usuario**: Brinda el acceso a la app.
+* **Proveedor**: Brinda la posibilidad de agendar un proveedor.
+* **Producto**: Brinda la posibilidad de agendar un producto el cual proviene de un Proveedor
+* **Cliente**: Brinda la posibilidad de agendar un cliente.
+
 
 ***
 **Implementando JWT.**
@@ -66,6 +73,17 @@ Denominamos una ruta como la de login donde se le solicita al cliente enviar dos
 El token tiene un tiempo de vida de 4 hs el cual fue configurado de esa manera.
 Ademas, en la siguiente imagen. Se puede observar que estamos usando la librería **bcrypt**. Esta librería proporciona la posibilidad de hashear las contraseñas, de esta manera en la persistencia de los datos no se ven reflejadas las contraseñas de los posibles usuarios.
 
-Esta es una función callback que envia un request y recibe un response. Están capturados todos los escenarios posibles (error en el email, password o error en el request). En tal caso la api retroalimenta al usuario si existe un error, caso contrario procede a generar el token y mostrarlo en pantalla para su uso.
 
 ![](https://i.ibb.co/8gP8hsB/consiguetoken.png)
+
+Esta es una función callback que envia un request a través de una petición del tipo **post** y recibe un response. Están capturados todos los escenarios posibles (error en el email, password o error en el request). En tal caso la api retroalimenta al usuario si existe un error, caso contrario procede a generar el token y mostrarlo en pantalla para su uso.
+
+
+***
+**Construyendo rutas e implementando diferentes verbos**
+
+Cada modelo para ser accedido requiere implementar una ruta que lo consuma y realice las consultas necesarias. En este caso cada modelo tiene generado un CRUD (create - read - update- delete). 
+Apoyándonos en funciones callback donde podemos mapear errores personalizados y caso exitoso de la consulta realizada.
+
+
+
