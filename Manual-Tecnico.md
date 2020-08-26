@@ -51,6 +51,7 @@ Implementamos un paso de seguridad en nuestra api-rest integrando JWT. En este p
 
 Como se implemento?
 En principio se genero un **SEED** que se envía como parámetro en una función para darle seguridad al token.
+
 ![](https://i.ibb.co/XF8HrQn/jwt2.png)
 
 Una vez exportado se genera una función que se utilizara como middleware en cada una de las peticiones que se requiera.
